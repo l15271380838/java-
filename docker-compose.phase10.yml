@@ -1,0 +1,130 @@
+services:
+  gateway:
+    build:
+      context: ./shoppinggateway
+      dockerfile: Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: phase10
+      APP_VERSION: ${APP_VERSION:-phase-10b}
+      NACOS_SERVER_ADDR: nacos:8848
+    depends_on:
+      - nacos
+      - legacy-api
+      - product-service
+    restart: unless-stopped
+
+  legacy-api:
+    build:
+      context: ./javashoppingapi
+      dockerfile: Dockerfile
+    environment:
+      SPRING_APPLICATION_NAME: shopping-legacy-api
+      SPRING_PROFILES_ACTIVE: prod,phase10
+      APP_VERSION: ${APP_VERSION:-phase-10b}
+      DB_URL: jdbc:mysql://mysql:3306/javashopping?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+      DB_USERNAME: ${MYSQL_USER:-javashopping}
+      DB_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD must be set}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-javashopping}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set}
+      APP_MQ_ENABLED: "true"
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+      JWT_EXPIRES_IN_SECONDS: ${JWT_EXPIRES_IN_SECONDS:-7200}
+      NACOS_SERVER_ADDR: nacos:8848
+    depends_on:
+      - nacos
+      - mysql
+      - redis
+      - rabbitmq
+    restart: unless-stopped
+
+  product-service:
+    build:
+      context: ./shoppingproductservice
+      dockerfile: Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: prod,phase10
+      APP_VERSION: ${APP_VERSION:-phase-10b}
+      DB_URL: jdbc:mysql://mysql:3306/javashopping?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+      DB_USERNAME: ${MYSQL_USER:-javashopping}
+      DB_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD must be set}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+      JWT_EXPIRES_IN_SECONDS: ${JWT_EXPIRES_IN_SECONDS:-7200}
+      NACOS_SERVER_ADDR: nacos:8848
+    depends_on:
+      - nacos
+      - mysql
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./javashoppingweb
+      dockerfile: Dockerfile.phase10
+    ports:
+      - "${WEB_PORT:-8088}:80"
+    depends_on:
+      - gateway
+    restart: unless-stopped
+
+  nacos:
+    image: nacos/nacos-server:v2.3.2
+    environment:
+      MODE: standalone
+      PREFER_HOST_MODE: hostname
+      NACOS_AUTH_ENABLE: "false"
+      JVM_XMS: 256m
+      JVM_XMX: 256m
+      JVM_XMN: 128m
+    ports:
+      - "${NACOS_PORT:-8848}:8848"
+      - "9848:9848"
+      - "9849:9849"
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD must be set}
+      MYSQL_DATABASE: javashopping
+      MYSQL_USER: ${MYSQL_USER:-javashopping}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD must be set}
+      MYSQL_INITDB_SKIP_TZINFO: "1"
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --max-connections=100
+    volumes:
+      - phase10_mysql_data:/var/lib/mysql
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
+    command:
+      - sh
+      - -c
+      - redis-server --appendonly yes --requirepass "$${REDIS_PASSWORD}"
+    volumes:
+      - phase10_redis_data:/data
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-javashopping}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set}
+      TZ: Asia/Shanghai
+    volumes:
+      - phase10_rabbitmq_data:/var/lib/rabbitmq
+    restart: unless-stopped
+
+volumes:
+  phase10_mysql_data:
+  phase10_redis_data:
+  phase10_rabbitmq_data:

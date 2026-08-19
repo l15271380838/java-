@@ -1,0 +1,55 @@
+server:
+  port: 8080
+
+spring:
+  profiles:
+    default: local
+  application:
+    name: shopping-product-service
+  jackson:
+    default-property-inclusion: non_null
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+    group:
+      liveness:
+        include: livenessState
+      readiness:
+        include: readinessState,db
+  info:
+    app:
+      name: ${spring.application.name}
+      version: ${APP_VERSION:phase-10b}
+
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:javashopping-phase1-secret-key-please-change-now-2026}
+      expires-in-seconds: ${JWT_EXPIRES_IN_SECONDS:7200}
+
+logging:
+  level:
+    root: INFO
+    com.javashopping: INFO

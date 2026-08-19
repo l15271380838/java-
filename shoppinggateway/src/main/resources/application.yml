@@ -1,0 +1,49 @@
+server:
+  port: 8080
+
+spring:
+  profiles:
+    default: local
+  application:
+    name: shopping-gateway
+  cloud:
+    gateway:
+      routes:
+        - id: product-service-shop-products
+          uri: lb://shopping-product-service
+          predicates:
+            - Path=/api/shop/products/**
+        - id: legacy-api-all
+          uri: lb://shopping-legacy-api
+          predicates:
+            - Path=/api/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+    group:
+      liveness:
+        include: livenessState
+      readiness:
+        include: livenessState,readinessState
+  info:
+    app:
+      name: ${spring.application.name}
+      version: ${APP_VERSION:phase-10b}
+
+logging:
+  level:
+    root: INFO
+    org.springframework.cloud.gateway: INFO

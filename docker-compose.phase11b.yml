@@ -1,0 +1,42 @@
+services:
+  gateway:
+    build:
+      context: ./shoppinggateway
+      dockerfile: Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: phase11b
+      APP_VERSION: ${APP_VERSION:-phase-11b}
+      NACOS_SERVER_ADDR: nacos:8848
+    ports:
+      - "${GATEWAY_PORT:-8089}:8080"
+    depends_on:
+      - nacos
+      - nacos-lab
+    restart: unless-stopped
+
+  nacos-lab:
+    build:
+      context: ./shoppingnacoslab
+      dockerfile: Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: phase11
+      APP_VERSION: ${APP_VERSION:-phase-11b}
+      NACOS_SERVER_ADDR: nacos:8848
+    ports:
+      - "${NACOS_LAB_PORT:-8081}:8080"
+    depends_on:
+      - nacos
+    restart: unless-stopped
+
+  nacos:
+    image: nacos/nacos-server:v2.3.2
+    environment:
+      MODE: standalone
+      PREFER_HOST_MODE: hostname
+      NACOS_AUTH_ENABLE: "false"
+      JVM_XMS: 256m
+      JVM_XMX: 256m
+      JVM_XMN: 128m
+    ports:
+      - "${NACOS_PORT:-8858}:8848"
+    restart: unless-stopped

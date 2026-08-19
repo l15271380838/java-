@@ -1,0 +1,50 @@
+server:
+  port: 8080
+
+spring:
+  profiles:
+    default: local
+  application:
+    name: shopping-nacos-lab
+  cloud:
+    compatibility-verifier:
+      enabled: false
+    nacos:
+      discovery:
+        enabled: false
+      config:
+        enabled: false
+
+learning:
+  nacos:
+    demo-message: demo-message-not-loaded-from-nacos
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+    group:
+      liveness:
+        include: livenessState
+      readiness:
+        include: readinessState
+  info:
+    app:
+      name: ${spring.application.name}
+      version: ${APP_VERSION:phase-11}
+
+logging:
+  level:
+    root: INFO
+    com.javashopping: INFO
